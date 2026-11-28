@@ -1,0 +1,30 @@
+name: Build Hima APK
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -o hima-project.zip -d proj
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Build
+        run: cd proj && gradle assembleDebug --no-daemon --stacktrace
+      - name: Publish APK (fixed download link)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp proj/app/build/outputs/apk/debug/app-debug.apk Hima.apk
+          gh release delete latest --cleanup-tag -y || true
+          gh release create latest Hima.apk --latest --title "Hima (সর্বশেষ)" --notes "Hima.apk ডাউনলোড করে ইনস্টল করো। বিল্ড #${{ github.run_number }}"
